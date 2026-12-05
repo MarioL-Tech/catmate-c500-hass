@@ -227,3 +227,5 @@ __marimo__/
 zig-out/
 firmware/sdkconfig
 firmware/sdkconfig.old
+firmware/managed_components/
+zigbee2mqtt/node_modules/
