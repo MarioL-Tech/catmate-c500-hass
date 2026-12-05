@@ -2,6 +2,80 @@
 
 ESP32-H2 Zigbee firmware for the Cat Mate C500 feeder. Application logic is written in Zig; ESP-IDF and Espressif's Zigbee SDK provide the platform and radio stack.
 
+The feeder connects through Zigbee2MQTT and exposes a **Turn** button and a **Buzzer** switch to Home Assistant. The position sensor is used internally to stop the tray at the next slot.
+
+> **Hardware status:** The setup has been tested on the feeder. Some component specifications and sensor pinout details still need to be documented; check them against the parts you use. Test changes with the feeder empty and supervised.
+
+## Hardware setup
+
+### Parts and tools
+
+- Cat Mate C500 feeder and three AA batteries.
+- ESP32-H2 mini development board.
+- MOSFET trigger module suitable for the battery voltage and a 3.3 V control signal.
+- Passive buzzer, breadboard or suitable prototyping board, and connecting wires.
+- The feeder's existing slotted optical position sensor; a replacement is needed only if the original is damaged. An ITR9606 is a possible replacement, pending pinout and fit verification.
+- Resistors for the sensor circuit, with values chosen after its specifications have been verified.
+- Screwdriver, multimeter, and wire cutters or soldering equipment.
+
+Disconnect all power and remove the batteries before opening the feeder. Keep wires long enough to reconnect and label them before cutting or desoldering.
+
+### 1. Remove the controller assembly
+
+Remove the controller assembly from the feeder.
+
+![Cat Mate C500 with the controller assembly visible](assets/img-step-1.png)
+
+### 2. Remove the controller's circuit board
+
+Remove the two marked screws from the controller assembly, then lift out its circuit board.
+
+![Screws securing the circuit board](assets/img-step-2-screws.png)
+
+### 3. Remove the display
+
+Remove the two marked screws on the circuit board to remove the display.
+
+![Screws securing the display](assets/circuit-board-display-screws.png)
+
+### 4. Disconnect the cables
+
+Remove the cables from the circuit board by cutting them or, after disassembling the display, desoldering them from the board.
+
+The arrows mark the three groups of solder joints to desolder:
+
+![Solder joints for disconnecting the cables](assets/circuit-board-solder-joints.png)
+
+### 5. Connect the replacement electronics
+
+The diagram shows the tested setup. The sensor pinout and resistor values are not yet documented, so verify them against your components before wiring.
+
+The feeder already has an integrated slotted optical sensor (optocoupler) for detecting the tray position. The ITR9606 shown in the diagram is a proposed replacement if the original sensor is damaged; it is not an additional sensor required for every feeder.
+
+![Wiring diagram for the ESP32-H2, battery, motor, MOSFET module, buzzer and optical sensor](assets/wiring-draft.svg)
+
+The diagram shows the ESP32-H2 board USB connector at the top and the right-hand header in the order shown by the board's supplied pinout. The battery-positive VCC rail and regulated 3V3 are **not the same rail**. Wire crossings connect only where a dot is shown.
+
+| Connection | Intended wiring |
+| --- | --- |
+| Battery | Positive to ESP32-H2 `5V` and MOSFET `VIN+`; negative to common GND and MOSFET `VIN−` |
+| Motor | MOSFET `OUT+` and `OUT−`; ESP32-H2 GPIO10 to `PWM+`, common GND to module `GND` |
+| Buzzer | GPIO11 and GND; check whether direct GPIO drive is suitable |
+| Position sensor | 3.3 V sensor circuit to GPIO12; confirm the sensor pinout and resistor values first |
+
+Before building the circuit, check these points against your components:
+
+1. Three AA batteries supply approximately 4.5 V nominal. Confirm that the ESP32-H2 board's 5V input and the MOSFET module operate reliably across the battery voltage range; motor startup may cause a voltage dip. Verify motor flyback protection and add it if needed.
+2. Verify the buzzer's specifications and GPIO current requirements; add a suitable driver if needed.
+3. Identify the optical sensor's pins and verify its physical fit. The illustrated circuit assumes an IR LED and NPN phototransistor: the LED needs a series current-limiting resistor, and the collector needs a pull-up to 3.3 V. Select the resistor values from the actual sensor's specifications. Do not assume its shared connection or physical pinout from the drawing.
+4. Use appropriate drivers, common ground and external pull-downs on the active-high motor and buzzer controls so they remain off during reset. Ensure GPIO12 never receives a voltage above 3.3 V.
+
+### 6. Flash, pair and test
+
+After the wiring has been verified, [build and flash the firmware](#flashing-and-monitoring), then [install the Zigbee2MQTT converter and join the network](#zigbee). Before running the motor, use the serial monitor to check GPIO12 at and between tray positions. Confirm the alignment polarity and, if necessary, rebuild with `-Dposition-active-low=true`.
+
+Test a turn with the feeder empty, under supervision, and with power readily disconnectable. Check that the tray stops at the next slot. Only reassemble and use the feeder after validating the wiring, sensor polarity and motor behavior. See [Hardware behavior](#hardware-behavior) for the firmware's safety limits.
+
 ## Development
 
 ```sh
@@ -11,7 +85,7 @@ zig build firmware
 
 The firmware entry point is `src/firmware.zig`. `firmware/main/zigbee.c` adapts the ESP Zigbee SDK 2.1.0 C API to the Zig application; `firmware/main/hardware.c` configures GPIO and runs the dedicated motor task. The application image, bootloader and partition table are generated in `firmware/build/`.
 
-## Hardware
+## Hardware behavior
 
 | GPIO | Function | Firmware assumption |
 | --- | --- | --- |
