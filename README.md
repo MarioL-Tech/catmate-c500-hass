@@ -24,19 +24,19 @@ Disconnect all power and remove the batteries before opening the feeder. Keep wi
 
 Remove the controller assembly from the feeder.
 
-![Cat Mate C500 with the controller assembly visible](assets/img-step-1.png)
+<img src="assets/img-step-1.png" alt="Cat Mate C500 with the controller assembly visible" width="600">
 
 ### 2. Remove the controller's circuit board
 
 Remove the two marked screws from the controller assembly, then lift out its circuit board.
 
-![Screws securing the circuit board](assets/img-step-2-screws.png)
+<img src="assets/img-step-2-screws.png" alt="Screws securing the circuit board" width="600">
 
 ### 3. Remove the display
 
 Remove the two marked screws on the circuit board to remove the display.
 
-![Screws securing the display](assets/circuit-board-display-screws.png)
+<img src="assets/circuit-board-display-screws.png" alt="Screws securing the display" width="600">
 
 ### 4. Disconnect the cables
 
@@ -44,7 +44,7 @@ Remove the cables from the circuit board by cutting them or, after disassembling
 
 The arrows mark the three groups of solder joints to desolder:
 
-![Solder joints for disconnecting the cables](assets/circuit-board-solder-joints.png)
+<img src="assets/circuit-board-solder-joints.png" alt="Solder joints for disconnecting the cables" width="600">
 
 ### 5. Connect the replacement electronics
 
@@ -52,7 +52,7 @@ The diagram shows the tested setup. The sensor pinout and resistor values are no
 
 The feeder already has an integrated slotted optical sensor (optocoupler) for detecting the tray position. The ITR9606 shown in the diagram is a proposed replacement if the original sensor is damaged; it is not an additional sensor required for every feeder.
 
-![Wiring diagram for the ESP32-H2, battery, motor, MOSFET module, buzzer and optical sensor](assets/wiring-draft.svg)
+<img src="assets/wiring-draft.svg" alt="Wiring diagram for the ESP32-H2, battery, motor, MOSFET module, buzzer and optical sensor" width="800">
 
 The diagram shows the ESP32-H2 board USB connector at the top and the right-hand header in the order shown by the board's supplied pinout. The battery-positive VCC rail and regulated 3V3 are **not the same rail**. Wire crossings connect only where a dot is shown.
 
