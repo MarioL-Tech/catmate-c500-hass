@@ -41,4 +41,59 @@ pub fn build(b: *std.Build) void {
         test_step.dependOn(&run_mod_tests.step);
         test_step.dependOn(&run_exe_tests.step);
     }
+
+    const firmware_target = b.resolveTargetQuery(.{
+        .cpu_arch = .riscv32,
+        .os_tag = .freestanding,
+        .abi = .none,
+        .cpu_model = .{ .explicit = &std.Target.riscv.cpu.generic_rv32 },
+        .cpu_features_add = std.Target.riscv.featureSet(&.{ .m, .c, .zicsr, .zifencei }),
+    });
+    const firmware_lib = b.addLibrary(.{
+        .name = "catmate_firmware",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/firmware.zig"),
+            .target = firmware_target,
+            .optimize = optimize,
+        }),
+    });
+
+    const port = b.option([]const u8, "port", "Serial port for flashing and monitoring");
+
+    const firmware_step = b.step("firmware", "Build ESP32-H2 firmware");
+    {
+        const cmd = idfCommand(b, firmware_lib, null, "build");
+        firmware_step.dependOn(&cmd.step);
+    }
+
+    const flash_step = b.step("flash", "Build and flash ESP32-H2 firmware");
+    {
+        const cmd = idfCommand(b, firmware_lib, port, "flash");
+        flash_step.dependOn(&cmd.step);
+    }
+
+    const monitor_step = b.step("monitor", "Monitor the ESP32-H2 serial console");
+    {
+        const cmd = idfCommand(b, firmware_lib, port, "monitor");
+        cmd.step.dependOn(firmware_step);
+        monitor_step.dependOn(&cmd.step);
+    }
+}
+
+fn idfCommand(
+    b: *std.Build,
+    firmware_lib: *std.Build.Step.Compile,
+    port: ?[]const u8,
+    action: []const u8,
+) *std.Build.Step.Run {
+    const cmd = b.addSystemCommand(&.{ "idf.py", "-C", "firmware" });
+    cmd.setCwd(b.path("."));
+    cmd.setEnvironmentVariable("IDF_TARGET", "esp32h2");
+    cmd.addFileArg2(firmware_lib.getEmittedBin(), .{
+        .prefix = "-DCATMATE_ZIG_LIBRARY=",
+        .make_absolute = true,
+    });
+    if (port) |device| cmd.addArgs(&.{ "-p", device });
+    cmd.addArg(action);
+    return cmd;
 }

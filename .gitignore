@@ -225,3 +225,5 @@ __marimo__/
 .direnv/
 .zig-cache/
 zig-out/
+firmware/sdkconfig
+firmware/sdkconfig.old
