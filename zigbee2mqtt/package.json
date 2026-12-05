@@ -1,0 +1,12 @@
+{
+  "name": "catmate-c500-converter",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "test:ota": "node verify-ota.mjs"
+  },
+  "devDependencies": {
+    "zigbee-herdsman": "10.10.0",
+    "zigbee-herdsman-converters": "26.115.1"
+  }
+}
