@@ -1,0 +1,1 @@
+# catmate-c500-hass
